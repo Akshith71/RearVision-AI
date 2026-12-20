@@ -52,6 +52,22 @@ Driver Warning System (Visual and audio alerts)
 | COCO | https://cocodataset.org/ | Annotations: CC BY 4.0; Images: per-image Flickr licenses | Must filter non-commercial images |
 | Custom Rear-View | Self-collected + CVAT | Project-owned | Yes (subject to local privacy laws) |
 
+## Measured Benchmark Results (Kaggle Tesla T4, `320×320`, batch=1)
+
+*Only actually measured values are reported; `N/A` means not yet evaluated on the held-out split.*
+
+| Metric | `RearVisionNet-S` (scratch, 803 train imgs, 30 ep) | `YOLO11n` (pretrained COCO) |
+|---|---:|---:|
+| Parameters | **1,148,112** | 2,624,080 |
+| `p50` Latency (T4) | **8.90 ms** | **8.47 ms** |
+| `p95` Latency (T4) | **9.71 ms** | **9.15 ms** |
+| Mean Latency (T4) | 13.89 ms | 8.56 ms |
+| Precision (`conf=0.15`) | 0.0294 | N/A |
+| Recall (`conf=0.15`) | 0.0903 | N/A |
+| F1 (`conf=0.15`) | 0.0443 | N/A |
+| `mAP@0.5` | 0.0039 (`Car AP@0.5 = 0.0305`) | N/A |
+| `mAP@0.5:0.95` | 0.0008 | N/A |
+
 ## Quickstart (Phase 1 Verification)
 
 ```bash

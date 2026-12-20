@@ -12,12 +12,14 @@ test_manifest: datasets/splits/test.json
 
 # Optimization
 epochs: 120
+warmup_epochs: 3
 batch_size: 64
 num_workers: 2
-lr: 0.001
-weight_decay: 0.0005
+lr: 0.002
+weight_decay: 0.0001
 max_grad_norm: 10.0
-amp: true
+augment: true
+amp: false  # FP32 recommended for stability on small-batch scratch CNN runs
 
 # Output
 checkpoint_dir: checkpoints/rearvisionnet_s_baseline

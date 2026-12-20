@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import math
 import random
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,50 @@ def set_seed(seed: int) -> None:
     torch.manual_seed(seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(seed)
+
+
+def build_warmup_cosine_scheduler(
+    optimizer: torch.optim.Optimizer,
+    total_epochs: int,
+    warmup_epochs: int = 3,
+    min_lr_ratio: float = 0.02,
+) -> torch.optim.lr_scheduler.LambdaLR:
+    """Linear LR warmup followed by cosine decay down to `min_lr_ratio`."""
+    warmup = max(0, min(warmup_epochs, total_epochs - 1))
+
+    def lr_lambda(epoch: int) -> float:
+        if warmup > 0 and epoch < warmup:
+            return float(epoch + 1) / float(warmup)
+        progress = (epoch - warmup) / float(max(total_epochs - warmup, 1))
+        cosine = 0.5 * (1.0 + math.cos(math.pi * progress))
+        return min_lr_ratio + (1.0 - min_lr_ratio) * cosine
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda)
+
+
+@torch.no_grad()
+def update_batchnorm_stats(
+    model: RearVisionNet,
+    loader: DataLoader,
+    device: torch.device,
+) -> None:
+    """Recompute exact cumulative BatchNorm2d running stats over `loader`."""
+    saved_momenta: list[tuple[torch.nn.BatchNorm2d, float | None]] = []
+    for module in model.modules():
+        if isinstance(module, torch.nn.BatchNorm2d):
+            saved_momenta.append((module, module.momentum))
+            module.reset_running_stats()
+            module.momentum = None
+
+    was_training = model.training
+    model.train()
+    for batch in loader:
+        images = batch["images"].to(device, non_blocking=True)
+        _ = model(images)
+
+    for module, orig_m in saved_momenta:
+        module.momentum = orig_m
+    model.train(was_training)
 
 
 def save_checkpoint(
@@ -128,7 +173,12 @@ def main() -> None:
     num_classes = int(cfg.get("num_classes", 11))
 
     train_records = load_manifest(cfg["train_manifest"])
-    train_ds = RearVisionDataset(train_records, num_classes=num_classes, image_size=(img_sz, img_sz))
+    train_ds = RearVisionDataset(
+        train_records,
+        num_classes=num_classes,
+        image_size=(img_sz, img_sz),
+        augment=bool(cfg.get("augment", True)),
+    )
     train_loader = DataLoader(
         train_ds,
         batch_size=int(cfg.get("batch_size", 64)),
@@ -146,7 +196,11 @@ def main() -> None:
         weight_decay=float(cfg.get("weight_decay", 5e-4)),
     )
     epochs = int(cfg.get("epochs", 100))
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
+    scheduler = build_warmup_cosine_scheduler(
+        optimizer,
+        total_epochs=epochs,
+        warmup_epochs=int(cfg.get("warmup_epochs", 3)),
+    )
     scaler = torch.amp.GradScaler("cuda", enabled=use_amp) if use_amp else None
 
     start_epoch = 0
@@ -179,6 +233,9 @@ def main() -> None:
         if stats["loss"] < best_loss:
             best_loss = stats["loss"]
             save_checkpoint(ckpt_dir / "best.pt", model, optimizer, epoch, copy.deepcopy(cfg), best_loss, scheduler)
+
+    update_batchnorm_stats(model, train_loader, device)
+    save_checkpoint(ckpt_dir / "last_bn_updated.pt", model, optimizer, epochs - 1, copy.deepcopy(cfg), best_loss, scheduler)
 
 
 if __name__ == "__main__":
