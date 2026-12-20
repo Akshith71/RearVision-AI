@@ -110,9 +110,12 @@ class RearVisionLoss(nn.Module):
         img_w, img_h = img_size
 
         total_box = torch.zeros((), device=device)
-        total_obj = torch.zeros((), device=device)
+        total_obj_pos = torch.zeros((), device=device)
+        total_obj_neg = torch.zeros((), device=device)
         total_cls = torch.zeros((), device=device)
         num_pos = 0
+        num_obj_pos_scales = 0
+        num_scales = len(self.STRIDES)
 
         for s_idx, ((box_obj, cls_logits), stride) in enumerate(zip(outputs, self.STRIDES)):
             _, _, gh, gw = box_obj.shape
@@ -132,16 +135,31 @@ class RearVisionLoss(nn.Module):
                         continue
                     cx = 0.5 * (x1 + x2)
                     cy = 0.5 * (y1 + y2)
-                    gx = int(min(max(cx / stride, 0.0), gw - 1))
-                    gy = int(min(max(cy / stride, 0.0), gh - 1))
-                    obj_target[b, gy, gx] = 1.0
-                    pos_mask[b, gy, gx] = True
-                    gt_xyxy_grid[b, gy, gx] = torch.tensor([x1, y1, x2, y2], device=device, dtype=box_obj.dtype)
-                    cls_target[b, gy, gx, label] = 1.0
+                    gcx = int(min(max(cx / stride, 0.0), gw - 1))
+                    gcy = int(min(max(cy / stride, 0.0), gh - 1))
+                    # Assign center cell (plus 3x3 neighborhood when box is >= 2 strides wide/tall)
+                    rx = 1 if bw >= 2.0 * stride else 0
+                    ry = 1 if bh >= 2.0 * stride else 0
+                    gt_t = torch.tensor([x1, y1, x2, y2], device=device, dtype=box_obj.dtype)
+                    for gy in range(max(0, gcy - ry), min(gh, gcy + ry + 1)):
+                        for gx in range(max(0, gcx - rx), min(gw, gcx + rx + 1)):
+                            obj_target[b, gy, gx] = 1.0
+                            pos_mask[b, gy, gx] = True
+                            gt_xyxy_grid[b, gy, gx] = gt_t
+                            cls_target[b, gy, gx, label] = 1.0
 
-            # Objectness loss over all cells
+            # Balanced objectness BCE (bounded ~0..5, prevents FP16 GradScaler overflow)
             obj_logits = box_obj[:, 4]  # (B, H, W)
-            total_obj = total_obj + F.binary_cross_entropy_with_logits(obj_logits, obj_target, reduction="sum")
+            neg_mask = ~pos_mask
+            if pos_mask.any():
+                total_obj_pos = total_obj_pos + F.binary_cross_entropy_with_logits(
+                    obj_logits[pos_mask], obj_target[pos_mask], reduction="mean"
+                )
+                num_obj_pos_scales += 1
+            if neg_mask.any():
+                total_obj_neg = total_obj_neg + F.binary_cross_entropy_with_logits(
+                    obj_logits[neg_mask], obj_target[neg_mask], reduction="mean"
+                )
 
             # Box & classification losses on positive cells only
             if pos_mask.any():
@@ -177,7 +195,9 @@ class RearVisionLoss(nn.Module):
 
         norm = float(max(num_pos, 1))
         box_loss = total_box / norm
-        obj_loss = total_obj / max(float(bsz), 1.0) / 100.0 if num_pos == 0 else total_obj / norm
+        obj_pos = total_obj_pos / float(max(num_obj_pos_scales, 1))
+        obj_neg = total_obj_neg / float(max(num_scales, 1))
+        obj_loss = obj_pos + 2.0 * obj_neg
         cls_loss = total_cls / norm
 
         loss = self.box_weight * box_loss + self.obj_weight * obj_loss + self.cls_weight * cls_loss

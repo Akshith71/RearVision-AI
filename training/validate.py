@@ -22,21 +22,27 @@ def run_validation(
     loader: DataLoader,
     device: torch.device,
     num_classes: int = 11,
-    conf_threshold: float = 0.25,
+    conf_threshold: float = 0.01,
     iou_threshold: float = 0.45,
 ) -> DetectionMetrics:
     model.eval()
     preds_all: list[dict[str, np.ndarray]] = []
     gts_all: list[dict[str, np.ndarray]] = []
+    max_score = 0.0
+    total_preds = 0
 
     for batch in loader:
         images = batch["images"].to(device, non_blocking=True)
         outputs = model.predict(images, conf_threshold=conf_threshold, iou_threshold=iou_threshold)
         for pred, gt_boxes, gt_labels in zip(outputs, batch["boxes"], batch["labels"]):
+            scores_np = pred["scores"].cpu().numpy()
+            if scores_np.size > 0:
+                max_score = max(max_score, float(scores_np.max()))
+                total_preds += int(scores_np.size)
             preds_all.append(
                 {
                     "boxes": pred["boxes"].cpu().numpy(),
-                    "scores": pred["scores"].cpu().numpy(),
+                    "scores": scores_np,
                     "class_ids": pred["class_ids"].cpu().numpy(),
                 }
             )
@@ -47,6 +53,7 @@ def run_validation(
                 }
             )
 
+    print(f"Val diagnostics: total_preds={total_preds} | max_pred_score={max_score:.4f} (conf_thr={conf_threshold})")
     return evaluate_detections(preds_all, gts_all, num_classes=num_classes)
 
 
