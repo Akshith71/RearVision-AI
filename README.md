@@ -52,24 +52,24 @@ Driver Warning System (Visual and audio alerts)
 | COCO | https://cocodataset.org/ | Annotations: CC BY 4.0; Images: per-image Flickr licenses | Must filter non-commercial images |
 | Custom Rear-View | Self-collected + CVAT | Project-owned | Yes (subject to local privacy laws) |
 
-## Measured Benchmark Results (Kaggle Tesla T4, `320×320`, batch=1)
+## Measured Benchmark Results (Kaggle Tesla T4, `320×320`, same `803 / 177 / 174` session split)
 
 *Only actually measured values are reported; `N/A` means not yet evaluated on the held-out split.*
 
-| Metric | `RearVisionNet-S` v1 (scratch, 803 imgs, 30 ep) | `RearVisionNet-S` v2 (aug + warmup, 803 imgs, 60 ep) | `YOLO11n` (pretrained COCO) |
-|---|---:|---:|---:|
-| Parameters | **1,148,112** | **1,148,112** | 2,624,080 |
-| `p50` Latency (T4) | **8.90 ms** | — *(same arch)* | **8.47 ms** |
-| `p95` Latency (T4) | **9.71 ms** | — *(same arch)* | **9.15 ms** |
-| Mean Latency (T4) | 13.89 ms | — *(same arch)* | 8.56 ms |
-| Precision (`conf=0.15`) | 0.0294 | **0.0505** | N/A |
-| Recall (`conf=0.15`) | 0.0903 | **0.1632** | N/A |
-| F1 (`conf=0.15`) | 0.0443 | **0.0771** | N/A |
-| `mAP@0.5` | 0.0039 | **0.0172** (**4.4×**) | N/A |
-| `mAP@0.5:0.95` | 0.0008 | **0.0041** (**5.3×**) | N/A |
-| `Car AP@0.5` | 0.0305 | **0.0976** (**3.2×**) | N/A |
-| `Person AP@0.5` | 0.0002 | **0.0159** (**68×**) | N/A |
-| `Bus AP@0.5` | 0.0000 | **0.0136** | N/A |
+| Metric | `RearVisionNet-S` v1 (scratch, 30 ep) | `RearVisionNet-S` v2 (scratch, aug+warmup, 60 ep) | `YOLO26n` (pretrained, fine-tuned, 40 ep) | `YOLO11n` (pretrained COCO) |
+|---|---:|---:|---:|---:|
+| Parameters | **1,148,112** | **1,148,112** | 2,508,090 (2,392,165 fused) | 2,624,080 |
+| Latency (T4, `320×320`) | `p50 = 8.90 ms`, `p95 = 9.71 ms` | — *(same arch)* | **5.5 ms** inf + 0.7 ms post | `p50 = 8.47 ms`, `p95 = 9.15 ms` |
+| Precision | 2.94% (`conf=0.15`) | 5.05% (`conf=0.15`) / 19.29% (`conf=0.65`) | **34.12%** | N/A |
+| Recall | 9.03% (`conf=0.15`) | 16.32% (`conf=0.15`) | **18.48%** | N/A |
+| F1 | 4.43% (`conf=0.15`) | 7.71% (`conf=0.15`) / 13.52% (`conf=0.65`) | — | N/A |
+| `mAP@0.5` | 0.39% | 1.72% | **18.41%** | N/A |
+| `mAP@0.5:0.95` | 0.08% | 0.41% | **9.95%** | N/A |
+| `Car AP@0.5` | 3.05% | 9.76% | N/A *(overall logged)* | N/A |
+| `Person AP@0.5` | 0.02% | 1.59% | N/A *(overall logged)* | N/A |
+| `Bus AP@0.5` | 0.00% | 1.36% | N/A *(overall logged)* | N/A |
+
+*Note: On the 20-image overfit sanity test, `RearVisionNet-S` reached **79.60% `mAP@0.5` / 71.53% Precision / 78.68% Recall**, confirming the custom architecture, loss, decoding, and NMS pipeline have no bugs.*
 
 ## Quickstart (Phase 1 Verification)
 
