@@ -207,7 +207,8 @@ class RearVisionLoss(nn.Module):
         box_loss = total_box / norm
         obj_pos = total_obj_pos / float(max(num_obj_pos_scales, 1))
         obj_neg = total_obj_neg / float(max(num_scales, 1))
-        obj_loss = obj_pos + 2.0 * obj_neg
+        # Strongly penalize background false positives (neg cells vastly outnumber pos cells)
+        obj_loss = obj_pos + 12.0 * obj_neg
         cls_loss = total_cls / norm
 
         loss = self.box_weight * box_loss + self.obj_weight * obj_loss + self.cls_weight * cls_loss
