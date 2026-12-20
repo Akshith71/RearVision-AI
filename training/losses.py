@@ -169,19 +169,29 @@ class RearVisionLoss(nn.Module):
                 fy = y_idx.to(pred_bo.dtype)
                 pcx = (fx + torch.sigmoid(pred_bo[:, 0])) * stride
                 pcy = (fy + torch.sigmoid(pred_bo[:, 1])) * stride
-                pbw = torch.exp(pred_bo[:, 2].clamp(-4.0, 4.0)) * stride
-                pbh = torch.exp(pred_bo[:, 3].clamp(-4.0, 4.0)) * stride
+                # Do NOT clamp pred_xyxy inside the loss (clamping kills gradients at 0/img_size!)
+                raw_tw = pred_bo[:, 2].clamp(-4.0, 4.0)
+                raw_th = pred_bo[:, 3].clamp(-4.0, 4.0)
+                pbw = torch.exp(raw_tw) * stride
+                pbh = torch.exp(raw_th) * stride
                 pred_xyxy = torch.stack(
                     [
-                        (pcx - 0.5 * pbw).clamp(0.0, float(img_w)),
-                        (pcy - 0.5 * pbh).clamp(0.0, float(img_h)),
-                        (pcx + 0.5 * pbw).clamp(0.0, float(img_w)),
-                        (pcy + 0.5 * pbh).clamp(0.0, float(img_h)),
+                        pcx - 0.5 * pbw,
+                        pcy - 0.5 * pbh,
+                        pcx + 0.5 * pbw,
+                        pcy + 0.5 * pbh,
                     ],
                     dim=-1,
                 )
                 tgt_xyxy = gt_xyxy_grid[b_idx, y_idx, x_idx]
-                total_box = total_box + ciou_loss(pred_xyxy, tgt_xyxy).sum()
+                tgt_w = (tgt_xyxy[:, 2] - tgt_xyxy[:, 0]).clamp(min=1.0)
+                tgt_h = (tgt_xyxy[:, 3] - tgt_xyxy[:, 1]).clamp(min=1.0)
+                tgt_tw = torch.log((tgt_w / stride).clamp(min=1e-2)).clamp(-4.0, 4.0)
+                tgt_th = torch.log((tgt_h / stride).clamp(min=1e-2)).clamp(-4.0, 4.0)
+                wh_l1 = F.smooth_l1_loss(raw_tw, tgt_tw, reduction="sum") + F.smooth_l1_loss(
+                    raw_th, tgt_th, reduction="sum"
+                )
+                total_box = total_box + ciou_loss(pred_xyxy, tgt_xyxy).sum() + 0.25 * wh_l1
 
                 pred_cls = cls_logits[b_idx, :, y_idx, x_idx]  # (P, C)
                 tgt_cls = cls_target[b_idx, y_idx, x_idx]      # (P, C)
