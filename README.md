@@ -56,17 +56,20 @@ Driver Warning System (Visual and audio alerts)
 
 *Only actually measured values are reported; `N/A` means not yet evaluated on the held-out split.*
 
-| Metric | `RearVisionNet-S` (scratch, 803 train imgs, 30 ep) | `YOLO11n` (pretrained COCO) |
-|---|---:|---:|
-| Parameters | **1,148,112** | 2,624,080 |
-| `p50` Latency (T4) | **8.90 ms** | **8.47 ms** |
-| `p95` Latency (T4) | **9.71 ms** | **9.15 ms** |
-| Mean Latency (T4) | 13.89 ms | 8.56 ms |
-| Precision (`conf=0.15`) | 0.0294 | N/A |
-| Recall (`conf=0.15`) | 0.0903 | N/A |
-| F1 (`conf=0.15`) | 0.0443 | N/A |
-| `mAP@0.5` | 0.0039 (`Car AP@0.5 = 0.0305`) | N/A |
-| `mAP@0.5:0.95` | 0.0008 | N/A |
+| Metric | `RearVisionNet-S` v1 (scratch, 803 imgs, 30 ep) | `RearVisionNet-S` v2 (aug + warmup, 803 imgs, 60 ep) | `YOLO11n` (pretrained COCO) |
+|---|---:|---:|---:|
+| Parameters | **1,148,112** | **1,148,112** | 2,624,080 |
+| `p50` Latency (T4) | **8.90 ms** | — *(same arch)* | **8.47 ms** |
+| `p95` Latency (T4) | **9.71 ms** | — *(same arch)* | **9.15 ms** |
+| Mean Latency (T4) | 13.89 ms | — *(same arch)* | 8.56 ms |
+| Precision (`conf=0.15`) | 0.0294 | **0.0505** | N/A |
+| Recall (`conf=0.15`) | 0.0903 | **0.1632** | N/A |
+| F1 (`conf=0.15`) | 0.0443 | **0.0771** | N/A |
+| `mAP@0.5` | 0.0039 | **0.0172** (**4.4×**) | N/A |
+| `mAP@0.5:0.95` | 0.0008 | **0.0041** (**5.3×**) | N/A |
+| `Car AP@0.5` | 0.0305 | **0.0976** (**3.2×**) | N/A |
+| `Person AP@0.5` | 0.0002 | **0.0159** (**68×**) | N/A |
+| `Bus AP@0.5` | 0.0000 | **0.0136** | N/A |
 
 ## Quickstart (Phase 1 Verification)
 
