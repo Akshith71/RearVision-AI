@@ -1,0 +1,62 @@
+# RearVision AI — 11-class initial object taxonomy
+# Approximate real-world heights (metres) are priors for geometric distance estimation only
+# and MUST NOT be treated as ground-truth depth.
+
+num_classes: 11
+
+classes:
+  0:
+    name: Person
+    approx_height_m: 1.70
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  1:
+    name: Car
+    approx_height_m: 1.50
+    height_uncertainty_m: 0.25
+    vulnerable_road_user: false
+  2:
+    name: Motorcycle
+    approx_height_m: 1.45
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  3:
+    name: Bicycle
+    approx_height_m: 1.65
+    height_uncertainty_m: 0.25
+    vulnerable_road_user: true
+  4:
+    name: Bus
+    approx_height_m: 3.10
+    height_uncertainty_m: 0.35
+    vulnerable_road_user: false
+  5:
+    name: Truck
+    approx_height_m: 3.20
+    height_uncertainty_m: 0.60
+    vulnerable_road_user: false
+  6:
+    name: Dog
+    approx_height_m: 0.55
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  7:
+    name: Other Animal
+    approx_height_m: 0.80
+    height_uncertainty_m: 0.45
+    vulnerable_road_user: true
+  8:
+    name: Pole
+    approx_height_m: 2.50
+    height_uncertainty_m: 1.00
+    vulnerable_road_user: false
+  9:
+    name: Signboard
+    approx_height_m: 0.80
+    height_uncertainty_m: 0.30
+    vulnerable_road_user: false
+  10:
+    name: Other Obstacle
+    approx_height_m: 0.90
+    height_uncertainty_m: 0.40
+    vulnerable_road_user: false

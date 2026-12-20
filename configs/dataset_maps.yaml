@@ -1,0 +1,95 @@
+# Explicit mapping from public/custom dataset labels -> RearVision taxonomy IDs.
+# Unlisted classes are explicitly tracked as `missing_classes` so training loss
+# masking does not penalize unannotated categories as background negatives.
+
+datasets:
+  bdd100k:
+    license: "UC Berkeley BAIR Open Research Commons (academic/non-profit)"
+    commercial_use_allowed: false
+    mapping:
+      pedestrian: 0
+      person: 0
+      car: 1
+      motorcycle: 2
+      motor: 2
+      bicycle: 3
+      bike: 3
+      bus: 4
+      truck: 5
+      traffic sign: 9
+      traffic light: 10
+    # Explicitly missing from BDD100K: Dog (6), Other Animal (7), Pole (8)
+
+  nuscenes:
+    license: "CC BY-NC-SA 4.0"
+    commercial_use_allowed: false
+    mapping:
+      human.pedestrian.adult: 0
+      human.pedestrian.child: 0
+      human.pedestrian.construction_worker: 0
+      human.pedestrian.police_officer: 0
+      human.pedestrian.stroller: 0
+      human.pedestrian.wheelchair: 0
+      human.pedestrian.personal_mobility: 0
+      vehicle.car: 1
+      vehicle.motorcycle: 2
+      vehicle.bicycle: 3
+      vehicle.bus.bendy: 4
+      vehicle.bus.rigid: 4
+      vehicle.truck: 5
+      vehicle.construction: 5
+      animal: 7
+      movable_object.barrier: 10
+      movable_object.trafficcone: 10
+      movable_object.pushable_pullable: 10
+      movable_object.debris: 10
+    # Explicitly missing: Dog (6), Pole (8), Signboard (9)
+
+  kitti:
+    license: "CC BY-NC-SA 3.0"
+    commercial_use_allowed: false
+    mapping:
+      Pedestrian: 0
+      Person_sitting: 0
+      Car: 1
+      Van: 1
+      Cyclist: 3
+      Truck: 5
+      Misc: 10
+    # Explicitly missing: Motorcycle (2), Bus (4), Dog (6), Other Animal (7), Pole (8), Signboard (9)
+
+  coco:
+    license: "Annotations: CC BY 4.0; Images: per-image Flickr creator license"
+    commercial_use_allowed: false # Must filter by image license ID before commercial use
+    mapping:
+      person: 0
+      car: 1
+      motorcycle: 2
+      bicycle: 3
+      bus: 4
+      truck: 5
+      dog: 6
+      cat: 7
+      horse: 7
+      cow: 7
+      sheep: 7
+      bird: 7
+      stop sign: 9
+      fire hydrant: 10
+    # Explicitly missing: Pole (8)
+
+  custom_rearview:
+    license: "Project-owned (verify local privacy/consent rules)"
+    commercial_use_allowed: true
+    mapping:
+      Person: 0
+      Car: 1
+      Motorcycle: 2
+      Bicycle: 3
+      Bus: 4
+      Truck: 5
+      Dog: 6
+      Other Animal: 7
+      Pole: 8
+      Signboard: 9
+      Other Obstacle: 10

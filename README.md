@@ -1,0 +1,61 @@
+# RearVision AI
+
+AI-powered real-time rear-view object detection, distance estimation, movement prediction, and collision warning **research prototype**.
+
+> **Disclaimer:** RearVision AI is an experimental research prototype, **not** a certified automotive safety system. Do not rely on it for real-world driving safety.
+
+## Primary Architecture
+
+```text
+Monocular Rear Camera (Live video input)
+        |
+        v
+RearVisionNet — Custom CNN (Object detection, 320x320, ~1.15M params)
+        |
+        v
+Object Tracking + Motion Compensation (Object IDs & relative movement)
+        |
+        +-------------------------------+
+        |                               |
+        v                               v
+Monocular Depth (Distance)       GRU (Movement Prediction)
+        |                               |
+        +-------------------------------+
+                        |
+                        v
+Collision-Risk Engine (Distance + relative motion + vehicle path + uncertainty)
+                        |
+                        v
+Driver Warning System (Visual and audio alerts)
+```
+
+*GNN remains a separate optional experiment, not part of the initial critical path.*
+
+## Phase 1 Deliverables
+
+- `core/types.py` — Shared typed dataclasses & module interfaces (including `EgoMotionEstimate`)
+- `core/config.py` — YAML configuration loader & validator
+- `configs/taxonomy.yaml` — 11-class taxonomy and assumed approximate object heights
+- `configs/dataset_maps.yaml` — Explicit dataset class-mapping & missing-class rules
+- `data_pipeline/` — Class mapper, annotation converters (BDD100K/COCO/YOLO), leakage-free session splitter, PyTorch `Dataset`/`DataLoader`, visualization script
+- `models/spec.py` — Exact `RearVisionNet-S` layer-by-layer specification & parameter/shape verifier (`1,148,112` params)
+- `notebooks/00_cloud_gpu_setup.ipynb` — Kaggle / Colab GPU detection and configuration notebook
+- `tests/` — Local Windows `pytest` unit test suite
+
+## Dataset Licensing Summary
+
+| Dataset | Official Source | Default License | Commercial Use |
+|---|---|---|---|
+| BDD100K | https://bdd-data.berkeley.edu/ | UC Berkeley BAIR Open Research Commons | Restricted (consortium / OTL license) |
+| nuScenes | https://www.nuscenes.org/ | CC BY-NC-SA 4.0 | Prohibited without commercial license |
+| KITTI | https://www.cvlibs.net/datasets/kitti/ | CC BY-NC-SA 3.0 | Prohibited (non-commercial research only) |
+| COCO | https://cocodataset.org/ | Annotations: CC BY 4.0; Images: per-image Flickr licenses | Must filter non-commercial images |
+| Custom Rear-View | Self-collected + CVAT | Project-owned | Yes (subject to local privacy laws) |
+
+## Quickstart (Phase 1 Verification)
+
+```bash
+pip install -r requirements.txt
+pytest -v
+python -m models.spec
+```

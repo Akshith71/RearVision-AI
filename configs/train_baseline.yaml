@@ -1,0 +1,23 @@
+# RearVisionNet-S baseline training configuration (from random initialization)
+
+seed: 42
+img_size: 320
+num_classes: 11
+fpn_channels: 96
+
+# Data manifests (generated via data_pipeline converters + session splitter)
+train_manifest: datasets/splits/train.json
+val_manifest: datasets/splits/val.json
+test_manifest: datasets/splits/test.json
+
+# Optimization
+epochs: 120
+batch_size: 64
+num_workers: 2
+lr: 0.001
+weight_decay: 0.0005
+max_grad_norm: 10.0
+amp: true
+
+# Output
+checkpoint_dir: checkpoints/rearvisionnet_s_baseline
