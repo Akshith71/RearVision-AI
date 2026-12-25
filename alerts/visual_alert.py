@@ -25,8 +25,33 @@ _LEVEL_RANK: dict[RiskLevel, int] = {
 }
 
 
+# High-contrast BGR colors per taxonomy class
+CLASS_COLORS: dict[str, tuple[int, int, int]] = {
+    "Person": (200, 60, 255),          # Magenta / Pink
+    "Car": (60, 220, 80),              # Vivid Green
+    "Motorcycle": (0, 140, 255),       # Orange
+    "Bicycle": (255, 220, 0),          # Cyan
+    "Bus": (255, 110, 40),             # Blue
+    "Truck": (0, 215, 255),            # Yellow / Gold
+    "Dog": (120, 160, 255),            # Peach
+    "Other Animal": (220, 80, 170),    # Purple
+    "Pole": (190, 190, 190),           # Light Gray
+    "Signboard": (50, 255, 180),       # Mint / Lime
+    "Other Obstacle": (180, 180, 40),  # Teal
+}
+
+
 class VisualAlertRenderer:
     """Draws bounding boxes, track IDs, distance labels, reversing path, and banner."""
+
+    def __init__(self, color_by_class: bool = True) -> None:
+        self.color_by_class = color_by_class
+
+    def _box_color(self, class_name: str, level: RiskLevel) -> tuple[int, int, int]:
+        # High-priority risk alerts override class color so hazards stand out immediately
+        if level in ("WARNING", "CRITICAL") or not self.color_by_class:
+            return _LEVEL_COLORS[level]
+        return CLASS_COLORS.get(class_name, _LEVEL_COLORS[level])
 
     def render(
         self,
@@ -45,7 +70,7 @@ class VisualAlertRenderer:
         scale_unit = max(0.30, min(0.75, w / 960.0))
         box_thickness = 1 if w < 480 else 2
         text_thickness = 1 if w < 640 else 2
-        label_scale = max(0.28, scale_unit * 0.80)
+        label_scale = max(0.28, scale_unit * 0.72)
         banner_h = max(20, int(round(36 * max(0.55, scale_unit / 0.65))))
 
         if mode == "reverse":
@@ -58,10 +83,11 @@ class VisualAlertRenderer:
             level: RiskLevel = risk.level if risk is not None else "SAFE"
             if _LEVEL_RANK[level] > _LEVEL_RANK[highest]:
                 highest = level
-            color = _LEVEL_COLORS[level]
+            color = self._box_color(trk.class_name, level)
+            thickness = box_thickness + (1 if level in ("WARNING", "CRITICAL") else 0)
 
             x1, y1, x2, y2 = (int(round(v)) for v in trk.bbox_xyxy)
-            cv2.rectangle(canvas, (x1, y1), (x2, y2), color, box_thickness)
+            cv2.rectangle(canvas, (x1, y1), (x2, y2), color, thickness)
 
             dist = distances.get(trk.track_id)
             if dist is not None and dist.distance_m is not None:
@@ -71,14 +97,26 @@ class VisualAlertRenderer:
                 dist_txt = ""
 
             ttc_txt = f" TTC:{risk.ttc_s:.1f}s" if (risk and risk.ttc_s is not None) else ""
-            label = f"#{trk.track_id} {trk.class_name}{dist_txt}{ttc_txt} [{level}]"
+            level_txt = f" [{level}]" if level != "SAFE" else ""
+            label = f"#{trk.track_id} {trk.class_name}{dist_txt}{ttc_txt}{level_txt}"
+
+            # Draw dark pill background behind label for readability on sky/glare
+            (tw, th), baseline = cv2.getTextSize(label, cv2.FONT_HERSHEY_SIMPLEX, label_scale, text_thickness)
+            pad = max(2, int(round(3 * scale_unit)))
+            lx1 = max(0, min(x1, w - tw - 2 * pad))
+            ly2 = max(banner_h + th + 2 * pad, y1)
+            ly1 = ly2 - th - 2 * pad
+            cv2.rectangle(canvas, (lx1, ly1), (lx1 + tw + 2 * pad, ly2), color, -1)
+            # Crisp dark text on bright colors, white text on dark colors
+            lum = 0.114 * color[0] + 0.587 * color[1] + 0.299 * color[2]
+            txt_color = (15, 15, 15) if lum > 140 else (255, 255, 255)
             cv2.putText(
                 canvas,
                 label,
-                (x1, max(banner_h + 10, y1 - 4)),
+                (lx1 + pad, ly2 - pad - baseline // 2),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 label_scale,
-                color,
+                txt_color,
                 text_thickness,
                 cv2.LINE_AA,
             )

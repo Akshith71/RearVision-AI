@@ -52,7 +52,7 @@ Driver Warning System (Visual and audio alerts)
 | COCO | https://cocodataset.org/ | Annotations: CC BY 4.0; Images: per-image Flickr licenses | Must filter non-commercial images |
 | Custom Rear-View | Self-collected + CVAT | Project-owned | Yes (subject to local privacy laws) |
 
-## Measured Benchmark Results (Kaggle Tesla T4, `320×320`, same `803 / 177 / 174` session split)
+## Measured Benchmark Results (Kaggle Tesla T4, `803 / 177 / 174` session split)
 
 *Only actually measured values are reported; `N/A` means not yet evaluated on the held-out split.*
 
@@ -68,6 +68,27 @@ Driver Warning System (Visual and audio alerts)
 | `Car AP@0.5` | 3.05% | 9.76% | N/A | N/A | N/A |
 | `Person AP@0.5` | 0.02% | 1.59% | N/A | N/A | N/A |
 | `Bus AP@0.5` | 0.00% | 1.36% | N/A | N/A | N/A |
+
+### Scaled & Full BDD100K Benchmark (`640×640`, `cls=1.0`, Held-Out Test Splits)
+
+| Metric | `YOLO26n` (`10k`: `7,013/1,505/1,482`, best ep 51, 1.83h 1×T4) | `YOLO26s` (`10k`: `7,013/1,505/1,482`, 60 ep, 1.17h 2×T4) | **`YOLO26s` Full (`37k`: `26,125/5,508/5,511`, best ep 33, 4.43h 2×T4)** |
+|---|---:|---:|---:|
+| Parameters (fused) | 2,392,165 (5.4 GFLOPs) | 9,469,437 (20.8 GFLOPs) | 9,469,437 (20.8 GFLOPs) |
+| Speed (T4, batched test) | 0.5 + **3.3** + 0.7 ms | 0.5 + **6.2** + 0.8 ms | 0.6 + **6.2** + 0.8 ms |
+| Precision | 60.31% (`val: 62.20%`) | 69.15% (`val: 66.80%`) | **72.62%** (`val: 71.20%`) |
+| Recall | 43.91% (`val: 43.10%`) | 51.46% (`val: 51.90%`) | **56.13%** (`val: 56.50%`) |
+| `mAP@0.5` | 47.08% (`val: 46.70%`) | 56.18% (`val: 55.30%`) | **62.04%** (`val: 61.90%`) |
+| `mAP@0.5:0.95` | 25.38% (`val: 25.50%`) | 31.33% (`val: 30.10%`) | **35.37%** (`val: 35.50%`) |
+| `Car AP@0.5` | 71.92% | 75.75% | **79.13%** (`P=81.7%`, `R=73.5%`) |
+| `Other Obstacle AP@0.5` | 50.45% | 61.42% | **67.14%** |
+| `Signboard AP@0.5` | 48.76% | 58.13% | **65.14%** |
+| `Truck AP@0.5` | 48.87% | 49.94% | **63.01%** |
+| `Person AP@0.5` | 49.39% | 58.94% | **61.78%** |
+| `Bus AP@0.5` | 46.91% | 51.60% | **58.51%** |
+| `Motorcycle AP@0.5` | 32.96% | 46.93% | **51.61%** |
+| `Bicycle AP@0.5` | 27.39% | 46.72% | **49.97%** |
+
+*Recommended operating point for **`YOLO26s` Full (`37k`)**: **`conf=0.35`** (**79.67% P / 52.14% R** across `108,572` test instances).*
 
 *Note: On the 20-image overfit sanity test, `RearVisionNet-S` reached **79.60% `mAP@0.5` / 71.53% Precision / 78.68% Recall**, confirming the custom architecture, loss, decoding, and NMS pipeline have no bugs.*
 
