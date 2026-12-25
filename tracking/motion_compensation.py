@@ -24,12 +24,14 @@ class OpticalFlowMotionCompensator(BaseMotionCompensator):
         min_distance: int = 12,
         min_inliers: int = 10,
         ransac_reproj_threshold: float = 3.0,
+        work_width: int | None = 320,
     ) -> None:
         self.max_corners = max_corners
         self.quality_level = quality_level
         self.min_distance = min_distance
         self.min_inliers = min_inliers
         self.ransac_reproj_threshold = ransac_reproj_threshold
+        self.work_width = work_width
 
     def _to_gray(self, frame: np.ndarray) -> np.ndarray:
         if frame.ndim == 2:
@@ -41,13 +43,15 @@ class OpticalFlowMotionCompensator(BaseMotionCompensator):
         height: int,
         width: int,
         exclude_boxes: Sequence[tuple[float, float, float, float]],
+        scale_x: float = 1.0,
+        scale_y: float = 1.0,
     ) -> np.ndarray:
         mask = np.full((height, width), 255, dtype=np.uint8)
         for x1, y1, x2, y2 in exclude_boxes:
-            ix1 = max(0, int(np.floor(x1)))
-            iy1 = max(0, int(np.floor(y1)))
-            ix2 = min(width, int(np.ceil(x2)))
-            iy2 = min(height, int(np.ceil(y2)))
+            ix1 = max(0, int(np.floor(x1 * scale_x)))
+            iy1 = max(0, int(np.floor(y1 * scale_y)))
+            ix2 = min(width, int(np.ceil(x2 * scale_x)))
+            iy2 = min(height, int(np.ceil(y2 * scale_y)))
             if ix2 > ix1 and iy2 > iy1:
                 mask[iy1:iy2, ix1:ix2] = 0
         return mask
@@ -69,8 +73,22 @@ class OpticalFlowMotionCompensator(BaseMotionCompensator):
 
         prev_gray = self._to_gray(prev_frame)
         curr_gray = self._to_gray(curr_frame)
+        orig_h, orig_w = prev_gray.shape[:2]
+
+        # Downscale for fast optical flow on CPU (scaled back to original pixel coords)
+        scale_x = 1.0
+        scale_y = 1.0
+        if self.work_width is not None and orig_w > self.work_width:
+            scale = float(self.work_width) / float(orig_w)
+            new_w = self.work_width
+            new_h = max(32, int(round(orig_h * scale)))
+            prev_gray = cv2.resize(prev_gray, (new_w, new_h), interpolation=cv2.INTER_AREA)
+            curr_gray = cv2.resize(curr_gray, (new_w, new_h), interpolation=cv2.INTER_AREA)
+            scale_x = float(new_w) / float(orig_w)
+            scale_y = float(new_h) / float(orig_h)
+
         h, w = prev_gray.shape[:2]
-        bg_mask = self._build_background_mask(h, w, exclude_boxes)
+        bg_mask = self._build_background_mask(h, w, exclude_boxes, scale_x=scale_x, scale_y=scale_y)
 
         prev_pts = cv2.goodFeaturesToTrack(
             prev_gray,
@@ -144,8 +162,12 @@ class OpticalFlowMotionCompensator(BaseMotionCompensator):
             )
 
         deltas = dst[inliers] - src[inliers]
-        dx_px = float(np.median(deltas[:, 0]))
-        dy_px = float(np.median(deltas[:, 1]))
+        dx_px = float(np.median(deltas[:, 0])) / scale_x
+        dy_px = float(np.median(deltas[:, 1])) / scale_y
+        if scale_x != 1.0 or scale_y != 1.0:
+            s_down = np.diag([scale_x, scale_y, 1.0])
+            s_up = np.diag([1.0 / scale_x, 1.0 / scale_y, 1.0])
+            homography = s_up @ homography @ s_down
         confidence = float(np.clip(num_inliers / max(len(src), 1), 0.0, 1.0))
 
         return EgoMotionEstimate(

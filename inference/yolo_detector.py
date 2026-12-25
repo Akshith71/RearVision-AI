@@ -25,6 +25,8 @@ class UltralyticsDetector(BaseDetector):
         iou_threshold: float = 0.45,
         device: str | int | None = None,
         class_id_map: Optional[dict[int, int]] = None,
+        min_box_height_px: float = 0.0,
+        agnostic_nms: bool = False,
         model_override: object | None = None,
     ) -> None:
         self.taxonomy = taxonomy if taxonomy is not None else load_taxonomy()
@@ -33,6 +35,8 @@ class UltralyticsDetector(BaseDetector):
         self.iou_threshold = iou_threshold
         self.device = device
         self.class_id_map = class_id_map
+        self.min_box_height_px = min_box_height_px
+        self.agnostic_nms = agnostic_nms
 
         if model_override is not None:
             self.model = model_override
@@ -46,6 +50,7 @@ class UltralyticsDetector(BaseDetector):
             "imgsz": self.imgsz,
             "conf": self.conf_threshold,
             "iou": self.iou_threshold,
+            "agnostic_nms": self.agnostic_nms,
             "verbose": False,
         }
         if self.device is not None:
@@ -62,6 +67,9 @@ class UltralyticsDetector(BaseDetector):
 
         detections: list[Detection] = []
         for box, score, raw_cid in zip(xyxy, confs, clss):
+            box_h = float(box[3]) - float(box[1])
+            if self.min_box_height_px > 0.0 and box_h < self.min_box_height_px:
+                continue
             raw_id = int(raw_cid)
             if self.class_id_map is not None:
                 if raw_id not in self.class_id_map:

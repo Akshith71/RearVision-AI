@@ -1,0 +1,83 @@
+# RearVision AI — 14-class extended taxonomy (v2, opt-in)
+# Keeps IDs 0..10 identical to configs/taxonomy.yaml so existing checkpoints
+# map cleanly during pseudo-labeling & transfer learning.
+# Adds road-surface & collision hazards: Pothole, Traffic Cone, Barrier.
+#
+# NOTE: Pothole is flat on the road surface (is_ground_hazard: true).
+# Do NOT apply vertical pinhole-height distance math to ground hazards;
+# use bottom-pixel-y / ground-plane homography instead.
+
+num_classes: 14
+
+classes:
+  0:
+    name: Person
+    approx_height_m: 1.70
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  1:
+    name: Car
+    approx_height_m: 1.50
+    height_uncertainty_m: 0.25
+    vulnerable_road_user: false
+  2:
+    name: Motorcycle
+    approx_height_m: 1.45
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  3:
+    name: Bicycle
+    approx_height_m: 1.65
+    height_uncertainty_m: 0.25
+    vulnerable_road_user: true
+  4:
+    name: Bus
+    approx_height_m: 3.10
+    height_uncertainty_m: 0.35
+    vulnerable_road_user: false
+  5:
+    name: Truck
+    approx_height_m: 3.20
+    height_uncertainty_m: 0.60
+    vulnerable_road_user: false
+  6:
+    name: Dog
+    approx_height_m: 0.55
+    height_uncertainty_m: 0.20
+    vulnerable_road_user: true
+  7:
+    name: Other Animal
+    approx_height_m: 0.80
+    height_uncertainty_m: 0.45
+    vulnerable_road_user: true
+  8:
+    name: Pole
+    approx_height_m: 2.50
+    height_uncertainty_m: 1.00
+    vulnerable_road_user: false
+  9:
+    name: Signboard
+    approx_height_m: 0.80
+    height_uncertainty_m: 0.30
+    vulnerable_road_user: false
+  10:
+    name: Other Obstacle
+    approx_height_m: 0.90
+    height_uncertainty_m: 0.40
+    vulnerable_road_user: false
+  11:
+    name: Pothole
+    approx_height_m: 0.15
+    height_uncertainty_m: 0.10
+    vulnerable_road_user: false
+    is_ground_hazard: true
+  12:
+    name: Traffic Cone
+    approx_height_m: 0.70
+    height_uncertainty_m: 0.15
+    vulnerable_road_user: false
+  13:
+    name: Barrier
+    approx_height_m: 0.90
+    height_uncertainty_m: 0.25
+    vulnerable_road_user: false

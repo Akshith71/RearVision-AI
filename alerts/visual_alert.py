@@ -38,14 +38,22 @@ CLASS_COLORS: dict[str, tuple[int, int, int]] = {
     "Pole": (190, 190, 190),           # Light Gray
     "Signboard": (50, 255, 180),       # Mint / Lime
     "Other Obstacle": (180, 180, 40),  # Teal
+    "Pothole": (40, 80, 255),          # Bright Red-Orange (road hazard)
+    "Traffic Cone": (0, 165, 255),     # Safety Orange
+    "Barrier": (255, 160, 120),        # Sky Blue
 }
 
 
 class VisualAlertRenderer:
     """Draws bounding boxes, track IDs, distance labels, reversing path, and banner."""
 
-    def __init__(self, color_by_class: bool = True) -> None:
+    def __init__(
+        self,
+        color_by_class: bool = True,
+        max_label_distance_m: float | None = 60.0,
+    ) -> None:
         self.color_by_class = color_by_class
+        self.max_label_distance_m = max_label_distance_m
 
     def _box_color(self, class_name: str, level: RiskLevel) -> tuple[int, int, int]:
         # High-priority risk alerts override class color so hazards stand out immediately
@@ -70,7 +78,7 @@ class VisualAlertRenderer:
         scale_unit = max(0.30, min(0.75, w / 960.0))
         box_thickness = 1 if w < 480 else 2
         text_thickness = 1 if w < 640 else 2
-        label_scale = max(0.28, scale_unit * 0.72)
+        label_scale = max(0.28, scale_unit * 0.56)
         banner_h = max(20, int(round(36 * max(0.55, scale_unit / 0.65))))
 
         if mode == "reverse":
@@ -90,6 +98,15 @@ class VisualAlertRenderer:
             cv2.rectangle(canvas, (x1, y1), (x2, y2), color, thickness)
 
             dist = distances.get(trk.track_id)
+            if (
+                level == "SAFE"
+                and self.max_label_distance_m is not None
+                and dist is not None
+                and dist.distance_m is not None
+                and dist.distance_m > self.max_label_distance_m
+            ):
+                continue
+
             if dist is not None and dist.distance_m is not None:
                 prefix = "" if dist.is_metric_validated else "~"
                 dist_txt = f" {prefix}{dist.distance_m:.1f}m"
